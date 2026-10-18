@@ -86,7 +86,7 @@ correlation pre-filter (rho_max = 0.85): *conservative* = E[CF] >= 20 %, *balanc
 
 ## Archive and citation
 
-A versioned snapshot (v1.0.0) is archived on Zenodo (DOI: to be added after deposit; see `CITATION.cff` and `.zenodo.json`). The Zenodo archive
+A versioned snapshot (v1.0.0) is archived on Zenodo (DOI: [10.5281/zenodo.23458397](https://doi.org/10.5281/zenodo.23458397); see also `CITATION.cff`). The Zenodo archive
 additionally contains the raw ERA5 10 m wind-speed downloads (`data/raw_10m`), which are not tracked in Git, so that the hub-height extrapolation step can be
 reproduced offline. The 100 m series needed by `process_capacity_factors.py` are provided in `data/processed/` in both places.
 
