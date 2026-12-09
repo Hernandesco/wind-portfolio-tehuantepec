@@ -99,8 +99,7 @@ model (the cap is a stand-in); economics use a single price and a flat cost per 
 
 ## Archive and citation
 
-See `CITATION.cff`. Zenodo mints a DOI for v2.0.0 when the new version is published; the concept DOI resolves to
-the latest version. The Zenodo archive additionally contains the raw ERA5 10 m downloads (`data/raw_10m`) and
+See `CITATION.cff`. Version 2.0.0 is archived on Zenodo, DOI [10.5281/zenodo.25021557](https://doi.org/10.5281/zenodo.25021557). The Zenodo archive additionally contains the raw ERA5 10 m downloads (`data/raw_10m`) and
 `results/cache`, which are not tracked in Git.
 
 Attribution: contains modified Copernicus Climate Change Service information (ERA5); neither the European

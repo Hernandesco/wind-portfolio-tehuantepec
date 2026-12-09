@@ -10,10 +10,14 @@ authors:
     given-names: "Quetzalcoatl"
     affiliation: "Escuela Nacional de Estudios Superiores Unidad Juriquilla, Universidad Nacional Autónoma de México"
 version: "2.0.0"
+doi: 10.5281/zenodo.25021557
 identifiers:
   - type: doi
+    value: 10.5281/zenodo.25021557
+    description: "Zenodo archive of version 2.0.0"
+  - type: doi
     value: 10.5281/zenodo.23458397
-    description: "Zenodo archive of version 1.0.0 (superseded; the DOI of version 2.0.0 is assigned when it is published)"
+    description: "Zenodo archive of version 1.0.0 (superseded)"
 date-released: "2026-12-09"
 license: MIT
 repository-code: "https://github.com/Hernandesco/wind-portfolio-tehuantepec"
