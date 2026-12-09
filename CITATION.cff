@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software or data, please cite it using the metadata below."
-title: "Code and data for: A two-level Markowitz framework for wind farm portfolio optimization (Isthmus of Tehuantepec, Mexico)"
+title: "Code and data for: Diversification and wake-induced risk in wind farm portfolios: a two-level mean-variance analysis of the Isthmus of Tehuantepec"
 type: software
 authors:
   - family-names: "Ramirez-Jimenez"
@@ -9,22 +9,21 @@ authors:
   - family-names: "Hernandez-Escobedo"
     given-names: "Quetzalcoatl"
     affiliation: "Escuela Nacional de Estudios Superiores Unidad Juriquilla, Universidad Nacional Autónoma de México"
-version: "1.0.0"
-doi: 10.5281/zenodo.23458397
+version: "2.0.0"
 identifiers:
   - type: doi
     value: 10.5281/zenodo.23458397
-    description: "Zenodo archive of version 1.0.0"
-date-released: "2026-10-16"
+    description: "Zenodo archive of version 1.0.0 (superseded; the DOI of version 2.0.0 is assigned when it is published)"
+date-released: "2026-12-09"
 license: MIT
 repository-code: "https://github.com/Hernandesco/wind-portfolio-tehuantepec"
-abstract: "Python code, processed data and results supporting the study of two-level Markowitz portfolio optimization of wind capacity across 20 candidate sites in the Isthmus of Tehuantepec (Oaxaca, Mexico) with wake-risk-aware turbine layout search, an iterative Level 1-Level 2 feedback loop and an NPV/LCOE/CVaR economic evaluation (Acciona AW-77/1500 turbine, 80 m hub height, ERA5 2000-2024). Includes the hourly ERA5-derived capacity-factor, wind-speed and wind-direction series (data/processed), the raw ERA5 10 m wind-speed downloads (data/raw_10m, Zenodo archive only), all result files and the scripts that regenerate every figure. Contains modified Copernicus Climate Change Service information (ERA5, Hersbach et al., 2020), retrieved through the Open-Meteo API."
+abstract: "Python code, processed data and results supporting the study of a two-level mean-variance framework for wind capacity across 20 candidate sites in the Isthmus of Tehuantepec (Oaxaca, Mexico): wake-model layout search for arrays of up to 144 turbines (Bastankhah-Gaussian), Markowitz allocation on net (wake-affected) hourly capacity-factor series with a viability threshold and site caps, integrated vs sequential coupling, sensitivity, stress and out-of-sample tests, and LCOE/NPV/CVaR economics (Acciona AW-77/1500 turbine, 80 m hub height, ERA5 2000-2024). Includes the hourly ERA5-derived capacity-factor, wind-speed and wind-direction series (data/processed), the raw ERA5 10 m downloads and the Level 2 cache (Zenodo archive only), all result files and the scripts that regenerate every table and figure of the manuscript. Contains modified Copernicus Climate Change Service information (ERA5, Hersbach et al., 2020), retrieved through the Open-Meteo API."
 keywords:
   - "wind energy"
   - "portfolio theory"
-  - "Markowitz optimization"
+  - "mean-variance optimization"
   - "wake effects"
+  - "wind farm layout"
   - "Tehuantepec"
-  - "transmission congestion"
   - "diversification"
   - "ERA5"

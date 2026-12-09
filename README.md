@@ -1,98 +1,112 @@
-# Two-Level Markowitz Wind Portfolio Optimization — Isthmus of Tehuantepec
+# Wind portfolios and wake-induced risk — Isthmus of Tehuantepec
 
-Code and data-processing pipeline for the two-level framework described in:
+Code, processed data and results for the two-level mean–variance framework described in:
 
-> Hernandez-Escobedo, Q. (2026). *A Two-Level Markowitz Framework for Wind Farm Portfolio
-> Optimization: Spatial Diversification and Wake-Risk Management under Transmission-Constrained
-> Grid Access — Application to the Isthmus of Tehuantepec Wind Corridor, Oaxaca, Mexico.*
-> Submitted to *Energy Economics*.
+> Ramirez-Jimenez, A., Hernandez-Escobedo, Q. (2026). *Diversification and wake-induced risk in wind
+> farm portfolios: a two-level mean–variance analysis of the Isthmus of Tehuantepec.*
+> Manuscript submitted to *Renewable Energy*.
 
-- **Level 1 (macro):** Markowitz mean-variance optimization over 20 candidate sites using 25 years
-  (2000–2024) of ERA5 wind data; correlation pre-filter, k-means wind regimes, efficient frontier.
-- **Level 2 (micro):** wake-risk-aware layout search with the Bastankhah-Gaussian wake model,
-  using turbine power deficits (Eqs. 12–14) under a land-use budget.
-- **Integration loop:** Level 2 wake-loss covariance is fed back into Level 1
-  (Σ⁽ᵏ⁺¹⁾ = Σ⁽⁰⁾ + Σʷᵃᵏᵉ, Eq. 16) until the portfolio weights converge (Eq. 17).
-- **Economics:** NPV, LCOE and CVaR(95%) with NREL 2024 ATB land-based wind costs.
+**Version 2.0.0** replaces the analysis archived as v1.0.0 (see "Version history"). Results, figures
+and scripts of v1.0.0 are not reproduced by v2.0.0 and should not be used together with the revised
+manuscript.
+
+## What the framework does
+
+- **Level 2 (farm):** for each site and each array size (1, 4, 9, …, 144 turbines of 1.5 MW) a library of
+  regular layouts (along-wind spacing 5–12 D, cross-wind 3–10 D, stagger, land budget ≤ 36 D² per turbine)
+  is evaluated with the Bastankhah-Gaussian wake model and Katic quadratic superposition on 16 direction × 20 speed
+  bins. Two layouts are kept: the energy-maximizing one and a risk-adjusted one that minimizes the variance
+  of the wake-induced power deficit (WR, MW²) subject to AEP ≥ (1 − δ)·AEP_max (δ = 0.5 %).
+- **Level 1 (portfolio):** Markowitz quadratic program over the viable sites (mean gross capacity factor
+  ≥ 25 %, 10 of 20 candidates) with a cap on the share of any site (base 50 %) and a return floor.
+  Expected returns and covariances are computed from **net** hourly series CF_net = CF·(1 − r), where the wake-loss
+  ratio r depends on the number of turbines of the site, i.e. on the Level 1 share.
+- **Coupling:** damped fixed point w ← ½w + ½·QP(μ(w), Σ(w)); compared with a sequential benchmark that solves
+  each level once.
+- **Validation and economics:** 200 random year splits plus a chronological split (2000–2012 fit, 2013–2024
+  test); LCOE, break-even price, NPV and CVaR95 of annual cash flow for a 200 MW plant (NREL ATB 2024 land-based
+  costs, 8 %, 25 years, USD 45/MWh).
 
 ## Data
 
-All wind data are free and public: ERA5 reanalysis (Hersbach et al., 2020,
-https://doi.org/10.1002/qj.3803) hourly 100 m wind speed/direction and 10 m wind speed, retrieved
-through the [Open-Meteo Historical Weather API](https://open-meteo.com) (no authentication).
+All wind data are free and public: ERA5 reanalysis (Hersbach et al., 2020, https://doi.org/10.1002/qj.3803),
+hourly 100 m and 10 m winds for 2000–2024, retrieved through the [Open-Meteo Historical Weather
+API](https://open-meteo.com). Hub-height (80 m) speed is obtained by power-law extrapolation of the 100 m series with
+an hourly shear exponent derived from the 10 m and 100 m series. The turbine is an Acciona AW-77/1500
+(rotor 77 m, cut-in/rated/cut-out 3.5/11.1/25 m/s) with an idealized cubic ramp.
 
-## Turbine model
-
-Acciona AW-77/1500 (1.5 MW, rotor diameter 77 m), **80 m hub height**; datasheet cut-in / rated /
-cut-out speeds 3.5 / 11.1 / 25.0 m/s with an idealized cubic ramp (no manufacturer power-curve
-table was available). ERA5 provides 100 m and 10 m winds, so hub-height speed is obtained by
-power-law extrapolation of the 100 m series with an **hourly shear exponent** computed from the
-10 m and 100 m series (clipped to 0–0.6). Wake model: Bastankhah-Gaussian, C_T = 0.8, wake growth
-k = 0.075, quadratic energy-deficit superposition (Katic et al., 1986).
-
-## Reproducing the analysis
+## Reproducing the revised analysis (v2.0.0)
 
 ```bash
 pip install -r requirements.txt
-python src/download_era5_tehuantepec.py   # 100 m wind speed/direction (20 sites)  [optional: processed copy included]
-python src/download_era5_10m.py           # 10 m wind speed (20 sites)
-python src/process_capacity_factors.py    # hub-height speeds + capacity factors
-python src/level1_portfolio.py            # iteration-0 portfolios (no wake feedback)
-python src/level2_layout.py               # best-site layout search + land-density sweep
-python src/two_level_loop.py              # iterative Level 1 <-> Level 2 integration
-python src/economics.py                   # NPV / LCOE / CVaR on the converged portfolios
-python src/make_figures.py && python src/make_figure1.py
+# (optional) rebuild the processed series from raw downloads
+python src/download_era5_10m.py
+python src/process_capacity_factors.py
+# Level 2: all sites x all array sizes (base case), then the sensitivity cases (results/cache/)
+python src/precompute_l2.py
+python src/precompute_sens.py
+# Level 1, coupling, validation, economics -> results/re_*.json, re_*.csv
+python src/analysis_re.py            # set SKIPSENS=1 to skip the Level 2 sensitivity cases
+python src/stress_wake.py            # wake-loss scaling x3, x5, x10 -> results/re_stress.json
+python src/make_figures_re.py        # figures_re/
 ```
 
-Raw downloads are not committed (`data/raw*/` is git-ignored); the 100 m series needed by
-`process_capacity_factors.py` is provided in `data/processed/`.
+`results/cache/` holds the Level 2 solutions (one pickle per site, array size and parameter case). It is not
+tracked in Git (regenerated by `precompute_*.py`) and is included in the Zenodo archive. The 100 m series
+needed by `process_capacity_factors.py` are in `data/processed/`.
 
-## Main results (this repository, `results/`)
+Main modules: `src/wake_model.py` (wake model, C_T(u) curve), `src/farm.py` (layout library and Level 2),
+`src/portfolio2.py` (QP, net series, coupling, economics), `src/analysis_re.py` (all reported numbers).
 
-Portfolios are minimum-variance points on the efficient frontier of the 7 sites retained by the
-correlation pre-filter (rho_max = 0.85): *conservative* = E[CF] >= 20 %, *balanced* = E[CF] >= 35 %,
-*aggressive* = 100 % in the highest-yield site (T03); the maximum-Sharpe portfolio is a reference.
+## Main results (`results/re_results.json`)
 
-| Portfolio | Weights | E[CF] (%) | Std (%) | Sharpe | LCOE (USD/MWh) | NPV (USD M) |
-|---|---|---|---|---|---|---|
-| Conservative | T03 25 %, T15 66 %, T18 9 % | 20.0 | 17.8 | 1.13 | 130.9 | -318.6 |
-| Balanced | T03 42 %, T15 29 %, T18 29 % | 35.0 | 28.8 | 1.22 | 76.0 | -198.2 |
-| Aggressive (single site) | T03 100 % | 52.9 | 44.6 | 1.19 | 49.5 | -44.0 |
-| Max-Sharpe (reference) | T03 57 %, T18 43 % | 47.0 | 38.1 | 1.24 | 56.9 | -101.2 |
+Net series, viable sites, cap 50 %, integrated solution.
 
-* **Diversification:** the conservative portfolio cuts the standard deviation of capacity factor by
-  60.2 % relative to the single best site, at a much lower expected capacity factor.
-* **Loop (Eqs. 16-17):** converges after one re-solve (max weight change 1.4e-4 < epsilon = 1e-3; selected
-  sites T03, T15, T18 unchanged). The wake-induced capacity-factor loss has a standard deviation of only
-  0.4-0.9 percentage points versus 10-45 points for site capacity factors, so Sigma^wake is a very small
-  correction to Sigma^(0).
-* **Level 2:** with a land budget of 36 D^2 per turbine (about 7 MW/km^2 for this turbine) the AEP-maximizing
-  layout (6D x 6D, staggered rows) is also the minimum wake-risk layout, i.e. no trade-off appears; the same
-  holds at 25 and 50 D^2. Only at 30 D^2 do the layouts differ (wake risk -14.1 % for -0.12 % AEP;
-  `results/layout_density_sweep.csv`).
-* The k-means clusters are wind regimes (high / moderate / low wind), not contiguous geographic zones.
-* The 20 % and 35 % return floors are conventions chosen to define representative frontier points; an earlier
-  development version used a percentile rule that produced a degenerate conservative portfolio and was
-  replaced.
+| Portfolio | Shares | Std. reduction vs best single site at equal return |
+|---|---|---|
+| Return floor 30 % | T09 24 %, T12 47 %, T18 29 % | 8.7 % |
+| Return floor 35 % | T03 5 %, T04 4 %, T12 42 %, T18 49 % | 7.3 % |
+| Return floor 40 % | T03 13 %, T04 15 %, T12 21 %, T18 50 % | 22.2 % |
+| Return floor 45 % | T03 22 %, T04 28 %, T18 50 % | 16.4 % |
+| Max mean/std | T03 27 %, T04 34 %, T18 39 % | 13.7 % (mean/std 1.22, +4.2 %) |
+
+* Wake losses at 144 turbines: 0.75 (T02) to 1.47 (T18) percentage points of capacity factor; the variance of the
+  wake loss is ≈ 0.1 % of the variance of output.
+* Integrated vs sequential: largest share change 7.2 / 4.0 points (35 % / 45 % floors).
+* Risk-adjusted layouts differ from energy-maximizing ones in 20 of 110 site–size cases (median WR reduction
+  34 %, median energy cost 0.14 %); 16 of the 20 are arrays of 16 turbines or fewer.
+* Stress test: shares move by 16–42 points only when wake losses are scaled by 5–10 (fixed points computed with a decreasing step size, since the plain damped iteration cycles at these loss levels) (`results/re_stress.json`).
+* Out-of-sample (200 splits): median std reduction 22.0 %; the portfolio has lower risk in 93 % of splits.
+* At USD 45/MWh no strategy has positive NPV; break-even prices are USD 50–83/MWh.
 
 ## Limitations
 
-* ERA5 (≈0.25°) resolves the Isthmus wind corridor only coarsely; capacity factors are
-  reanalysis-based, not measurement-validated.
-* Idealized power curve and constant C_T; the 80 m wind speeds are extrapolated, not observed.
-* Σʷᵃᵏᵉ enters Level 1 only through covariance (as in Eq. 16); mean wake losses are not deducted
-  from the expected return.
-* Economics use a single representative price (USD 45/MWh), not nodal prices.
+ERA5 (≈ 0.25°) resolves the Isthmus gap flow only coarsely and is not validated against measurements; the power
+curve is idealized and the C_T(u) curve is illustrative; there is no network, curtailment or interconnection-cost
+model (the cap is a stand-in); economics use a single price and a flat cost per kilowatt for a 1.5 MW turbine.
+
+## Version history
+
+* **v2.0.0 (2026-12)** — revised analysis: net-series μ/Σ, viability threshold, site caps, arrays of up to 144
+  turbines, integrated vs sequential benchmark, sensitivity and stress tests, out-of-sample validation. The
+  correlation pre-filter and k-means regimes were dropped. New scripts: `farm.py`, `portfolio2.py`,
+  `precompute_*.py`, `analysis_re.py`, `stress_wake.py`, `make_figures_re.py`.
+* **v1.0.0 (2026-10)** — DOI [10.5281/zenodo.23458397](https://doi.org/10.5281/zenodo.23458397). Original
+  analysis (Σ⁽ᵏ⁺¹⁾ = Σ⁽⁰⁾ + Σʷᵃᵏᵉ, correlation pre-filter, 4×4 array at one site). Its scripts
+  (`level1_portfolio.py`, `two_level_loop.py`, `economics.py`, `make_figures.py`, `make_figure1.py`) and outputs
+  (`results/portfolios*.json`, `loop_result.json`, `figures/`) are kept for traceability only;
+  `wake_model.py`, `power_curve.py` and `level2_layout.py` are still imported by the new code.
 
 ## Archive and citation
 
-A versioned snapshot (v1.0.0) is archived on Zenodo (DOI: [10.5281/zenodo.23458397](https://doi.org/10.5281/zenodo.23458397); see also `CITATION.cff`). The Zenodo archive
-additionally contains the raw ERA5 10 m wind-speed downloads (`data/raw_10m`), which are not tracked in Git, so that the hub-height extrapolation step can be
-reproduced offline. The 100 m series needed by `process_capacity_factors.py` are provided in `data/processed/` in both places.
+See `CITATION.cff`. Zenodo mints a DOI for v2.0.0 when the new version is published; the concept DOI resolves to
+the latest version. The Zenodo archive additionally contains the raw ERA5 10 m downloads (`data/raw_10m`) and
+`results/cache`, which are not tracked in Git.
 
-Attribution: contains modified Copernicus Climate Change Service information (ERA5); neither the European Commission nor ECMWF is responsible for any use made of it.
+Attribution: contains modified Copernicus Climate Change Service information (ERA5); neither the European
+Commission nor ECMWF is responsible for any use made of it.
 
 ## License
 
-Code: MIT (see `LICENSE`). ERA5 data are produced by the Copernicus Climate Change Service and
-are subject to the Copernicus license; only compact derived series are redistributed here.
+Code: MIT (see `LICENSE`). ERA5 data are produced by the Copernicus Climate Change Service and are subject to the
+Copernicus license; only compact derived series are redistributed here.

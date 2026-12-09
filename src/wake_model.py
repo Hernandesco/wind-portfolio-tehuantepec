@@ -9,6 +9,18 @@ CT = 0.8   # representative thrust coefficient near rated
 K_WAKE = 0.075  # wake growth rate, typical onshore value
 
 
+def ct_curve(u, ct_low=0.85, u_rated=11.1):
+    """Generic wind-speed-dependent thrust coefficient (illustrative, not manufacturer data):
+    ct_low up to 8 m/s, a linear decline to 0.70 at rated speed and, above rated speed,
+    0.70 * (u_rated/u)**3 (constant power implies thrust ~ 1/u**2 to 1/u**3)."""
+    u = float(u)
+    if u <= 8.0:
+        return ct_low
+    if u <= u_rated:
+        return ct_low + (0.70 - ct_low) * (u - 8.0) / (u_rated - 8.0)
+    return max(0.70 * (u_rated / u) ** 3, 0.05)
+
+
 def wake_deficit(x, y, ct=CT, k=K_WAKE, d=D):
     """Velocity deficit (fraction of freestream) at downstream distance x,
     lateral offset y, both in meters. x must be > 0 (downstream)."""
@@ -43,12 +55,14 @@ def turbine_layout(n_rows=4, n_cols=4, along_D=10.0, cross_D=5.0,
 
 
 def effective_speeds(positions, wind_dir_deg, freestream_speed, ct=CT, k=K_WAKE, d=D):
-    """Vectorized effective wind speed at each turbine for a single (direction,
+    """ct may be a constant or a callable ct(freestream_speed). Vectorized effective wind speed at each turbine for a single (direction,
     speed) condition, using the energy-deficit superposition of Katic et al.
     (1986): total deficit^2 = sum of individual deficits^2. Returns
     (effective_speed[n], total_deficit[n], pairwise_deficit[n,n]) where
     pairwise_deficit[m, src] is the deficit imposed on turbine m by src
     (0 if src is not upstream of m)."""
+    if callable(ct):
+        ct = ct(freestream_speed)
     theta = np.radians(270 - wind_dir_deg)  # meteorological -> math convention
     wind_vec = np.array([np.cos(theta), np.sin(theta)])
     perp_vec = np.array([-wind_vec[1], wind_vec[0]])
